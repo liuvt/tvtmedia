@@ -1,0 +1,24 @@
+﻿<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(Program).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(_LayoutMarketplaceShellMono)">
+                <NotAuthorized Context="na">
+                    <!--<RedirectToLogin />-->
+                    <RedirectToHome />
+                </NotAuthorized>
+
+                <Authorizing>
+                    <p>Đang xác thực...</p>
+                </Authorizing>
+            </AuthorizeRouteView>
+
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+
+        <NotFound>
+            <LayoutView Layout="@typeof(_LayoutMarketplaceShellMono)">
+                <RedirectToNotFound />
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

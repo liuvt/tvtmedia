@@ -1,0 +1,44 @@
+﻿<div class="rounded-3xl border bg-white p-5 shadow-sm">
+    <div class="flex items-end justify-between">
+        <div>
+            <div class="text-sm font-black text-gray-900">Sản phẩm thường mua cùng</div>
+            <div class="mt-1 text-xs text-gray-500">Gợi ý theo hành vi mua hàng</div>
+        </div>
+
+        <a class="text-xs font-bold text-gray-900 hover:underline" href="/products">Xem tất cả</a>
+    </div>
+
+    <div class="no-scrollbar mt-4 flex gap-4 overflow-x-auto pb-1">
+        @foreach (var p in Items)
+        {
+            <a href="@($"/san-pham/{p.Id}")"
+               class="max-w-[220px] min-w-[220px] rounded-3xl border bg-white p-4 shadow-sm transition hover:shadow-md">
+                <div class="aspect-[4/3] overflow-hidden rounded-2xl bg-gray-100">
+                    <img src="@p.Image" class="h-full w-full object-cover grayscale" />
+                </div>
+
+                <div class="mt-3 line-clamp-2 text-sm font-semibold text-gray-900">@p.Name</div>
+
+                <div class="mt-2">
+                    <div class="text-sm font-black text-gray-900">@Money(p.Price)</div>
+                    @if (p.OriginalPrice is not null)
+                    {
+                        <div class="text-xs text-gray-400 line-through">@Money(p.OriginalPrice.Value)</div>
+                    }
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-gray-500">
+                    <span>★ @p.Rating.ToString("0.0")</span>
+                    <span>Đã bán @p.Sold.ToString("N0")</span>
+                </div>
+            </a>
+        }
+    </div>
+</div>
+
+@code {
+    public sealed record MiniProduct(Guid Id, string Name, decimal Price, decimal? OriginalPrice, double Rating, int Sold, string Image);
+
+    [Parameter] public IReadOnlyList<MiniProduct> Items { get; set; } = Array.Empty<MiniProduct>();
+
+    private static string Money(decimal v) => string.Format("{0:N0} đ", v);
+}

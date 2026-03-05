@@ -1,0 +1,278 @@
+﻿@page "/orders"
+@page "/don-hang"
+@layout _LayoutMarketplaceShellMono
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using TVTMedia.Libraries.Entities
+@inject IOrderService OrderService
+@inject AuthenticationStateProvider AuthStateProvider
+
+@implements IDisposable
+
+<div class="mx-auto max-w-[1250px] space-y-5">
+    <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <div>
+                <div class="inline-flex items-center rounded-2xl bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-900 ring-1 ring-amber-200">
+                    TVTShop • Đơn hàng
+                </div>
+                <div class="mt-2 text-2xl font-black text-slate-900">Danh sách đơn hàng</div>
+                <div class="mt-1 text-sm text-slate-600">
+                    Lọc theo trạng thái và khoảng thời gian.
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <select class="h-11 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 outline-none focus:ring-4 focus:ring-amber-200"
+                        @bind="orderStatus">
+                    <option value="">Tất cả trạng thái đơn</option>
+                    <option value="1">Chờ xử lý</option>
+                    <option value="2">Đang xử lý</option>
+                    <option value="3">Đang giao</option>
+                    <option value="4">Hoàn tất</option>
+                    <option value="5">Đã hủy</option>
+                </select>
+
+                <select class="h-11 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 outline-none focus:ring-4 focus:ring-amber-200"
+                        @bind="paymentStatus">
+                    <option value="">Tất cả thanh toán</option>
+                    <option value="1">Chưa thanh toán</option>
+                    <option value="2">Đã thanh toán</option>
+                </select>
+
+                <div class="flex items-center gap-2">
+                    <input type="date"
+                           class="h-11 rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none focus:ring-4 focus:ring-amber-200"
+                           @bind="fromDate" />
+                    <span class="text-slate-400">→</span>
+                    <input type="date"
+                           class="h-11 rounded-2xl border border-slate-200 bg-white px-4 text-sm outline-none focus:ring-4 focus:ring-amber-200"
+                           @bind="toDate" />
+                </div>
+
+                <button class="h-11 rounded-2xl bg-slate-900 px-5 text-sm font-black text-white hover:bg-slate-800"
+                        @onclick="Reload">
+                    Lọc
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+        @if (_loading)
+        {
+            <div class="h-40 animate-pulse rounded-3xl border border-slate-200 bg-slate-50"></div>
+        }
+        else if (_items.Count == 0)
+        {
+            <div class="rounded-3xl border border-slate-200 bg-slate-50 p-6 text-sm text-slate-700">
+                Không có đơn hàng phù hợp.
+            </div>
+        }
+        else
+        {
+            <div class="overflow-x-auto">
+                <table class="min-w-full text-left text-sm">
+                    <thead class="text-xs font-black text-slate-700">
+                        <tr class="border-b border-slate-200">
+                            <th class="py-3 pr-4">Ngày</th>
+                            <th class="py-3 pr-4">Mã đơn</th>
+                            <th class="py-3 pr-4">Thanh toán</th>
+                            <th class="py-3 pr-4">Tổng</th>
+                            <th class="py-3 pr-4">Trạng thái</th>
+                            <th class="py-3 text-right"></th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-slate-200">
+                        @foreach (var o in _items)
+                        {
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-4 pr-4 text-slate-600">@o.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+
+                                <td class="py-4 pr-4">
+                                    <div class="font-black text-slate-900">@o.OrderCode</div>
+                                    <div class="text-xs text-slate-500">@o.CustomerName • @o.CustomerPhone</div>
+                                </td>
+
+                                <td class="py-4 pr-4">
+                                    <div class="text-xs text-slate-500">@o.PaymentMethod</div>
+                                    <span class="@PaymentBadgeClass(o.PaymentStatus)">@PaymentLabel(o.PaymentStatus)</span>
+                                </td>
+
+                                <td class="py-4 pr-4 font-black text-rose-600">@Money(o.GrandTotal)</td>
+
+                                <td class="py-4 pr-4">
+                                    <span class="@OrderBadgeClass(o.OrderStatus)">@OrderLabel(o.OrderStatus)</span>
+                                </td>
+
+                                <td class="py-4 text-right">
+                                    <a class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-900 hover:bg-slate-50"
+                                       href="@($"/orders/{o.Id}")">
+                                        Chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-5 flex items-center justify-between">
+                <div class="text-xs text-slate-500">
+                    Trang <span class="font-black text-slate-900">@_page</span> /
+                    <span class="font-black text-slate-900">@TotalPages</span>
+                    • Tổng <span class="font-black text-slate-900">@_total</span> đơn
+                </div>
+
+                <div class="flex gap-2">
+                    <button class="rounded-2xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-900 hover:bg-slate-50 disabled:opacity-40"
+                            disabled="@(_page <= 1)"
+                            @onclick="Prev">
+                        Trước
+                    </button>
+                    <button class="rounded-2xl bg-amber-400 px-4 py-2 text-xs font-black text-slate-900 hover:bg-amber-300 disabled:opacity-40"
+                            disabled="@(_page >= TotalPages)"
+                            @onclick="Next">
+                        Sau
+                    </button>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private bool _disposed;
+    private CancellationTokenSource _cts = new();
+
+    private bool _loading = true;
+    private string? _userId;
+
+    private string? orderStatus;
+    private string? paymentStatus;
+    private DateTime? fromDate;
+    private DateTime? toDate;
+
+    private int _page = 1;
+    private const int pageSize = 12;
+
+    private int _total;
+    private List<OrderDetailDto> _items = new();
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(_total / (double)pageSize));
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await AuthStateProvider.GetAuthenticationStateAsync();
+        var u = s.User;
+
+        _userId = u.FindFirstValue(ClaimTypes.NameIdentifier)
+                 ?? u.FindFirstValue("sub")
+                 ?? u.FindFirstValue("userid");
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _cts.Cancel();
+        _cts.Dispose();
+        _cts = new CancellationTokenSource();
+        var ct = _cts.Token;
+
+        _loading = true;
+
+        try
+        {
+            short? os = short.TryParse(orderStatus, out var osVal) ? osVal : null;
+            short? ps = short.TryParse(paymentStatus, out var psVal) ? psVal : null;
+
+            DateTime? fromUtc = fromDate.HasValue ? DateTime.SpecifyKind(fromDate.Value.Date, DateTimeKind.Utc) : null;
+            DateTime? toUtc = toDate.HasValue ? DateTime.SpecifyKind(toDate.Value.Date.AddDays(1).AddTicks(-1), DateTimeKind.Utc) : null;
+
+            var rs = await OrderService.ListAsync(new OrderListQueryDto(
+                UserId: _userId,
+                OrderStatus: os,
+                PaymentStatus: ps,
+                FromUtc: fromUtc,
+                ToUtc: toUtc,
+                Page: _page,
+                PageSize: pageSize
+            ), ct);
+
+            if (ct.IsCancellationRequested || _disposed) return;
+
+            _items = rs.Items.ToList();
+            _total = rs.Total;
+        }
+        finally
+        {
+            _loading = false;
+            try { await InvokeAsync(StateHasChanged); } catch { }
+        }
+    }
+
+    private Task Reload()
+    {
+        _page = 1;
+        return LoadAsync();
+    }
+
+    private Task Prev()
+    {
+        if (_page > 1) _page--;
+        return LoadAsync();
+    }
+
+    private Task Next()
+    {
+        if (_page < TotalPages) _page++;
+        return LoadAsync();
+    }
+
+    private static string Money(decimal v) => string.Format("{0:N0} đ", v);
+
+    private static string OrderLabel(short s) => s switch
+    {
+        1 => "Chờ xử lý",
+        2 => "Đang xử lý",
+        3 => "Đang giao",
+        4 => "Hoàn tất",
+        5 => "Đã hủy",
+        _ => $"#{s}"
+    };
+
+    private static string PaymentLabel(short s) => s switch
+    {
+        1 => "Chưa thanh toán",
+        2 => "Đã thanh toán",
+        _ => $"#{s}"
+    };
+
+    private static string OrderBadgeClass(short s) => s switch
+    {
+        1 => "inline-flex rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200",
+        2 => "inline-flex rounded-full bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200",
+        3 => "inline-flex rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-900 ring-1 ring-amber-200",
+        4 => "inline-flex rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white",
+        5 => "inline-flex rounded-full bg-rose-50 px-3 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200",
+        _ => "inline-flex rounded-full bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200"
+    };
+
+    private static string PaymentBadgeClass(short s) => s switch
+    {
+        1 => "inline-flex rounded-full bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200",
+        2 => "inline-flex rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200",
+        _ => "inline-flex rounded-full bg-slate-50 px-3 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200"
+    };
+
+    public void Dispose()
+    {
+        _disposed = true;
+        _cts.Cancel();
+        _cts.Dispose();
+    }
+}

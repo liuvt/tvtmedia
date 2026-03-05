@@ -1,0 +1,39 @@
+﻿@inherits LayoutComponentBase
+@inject ICartPersistenceService CartPersistence
+
+<div class="min-h-screen bg-gray-100">
+    <MarketplaceHeaderMono />
+
+    <div class="relative mx-auto max-w-[1250px] px-4">
+        <!-- Side banners (ẩn trên mobile) 
+        <div class="hidden xl:block">
+            <div class="fixed top-[92px] left-[calc(50%-760px)] w-[140px]">
+                <AsideBannerMono Title="Ưu đãi" Subtitle="Media tools" />
+            </div>
+            <div class="fixed top-[92px] right-[calc(50%-760px)] w-[140px]">
+                <AsideBannerMono Title="Hot" Subtitle="Tool AI" />
+            </div>
+        </div>
+        -->
+        <main class="py-5">
+            @Body
+        </main>
+
+        <SiteFooterMono />
+    </div>
+</div>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await CartPersistence.RestoreAsync();
+    }
+
+    /* Sau khi “Đặt hàng” thành công → clear giỏ + clear storage
+     * (Nếu bạn chỉ gọi Cart.Clear() thì debounce sẽ xóa key sau 250ms; gọi ClearStorageAsync() giúp dứt điểm ngay.)
+     * 
+        Cart.Clear();
+        await CartPersistence.ClearStorageAsync();
+     */
+}

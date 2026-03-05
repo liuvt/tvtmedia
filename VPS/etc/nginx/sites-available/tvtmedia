@@ -1,0 +1,47 @@
+# ========== 1) HTTPS: www -> non-www ==========
+server {
+    listen 443 ssl http2;
+    server_name www.tvtmedia.io.vn;
+
+    ssl_certificate /etc/letsencrypt/live/tvtmedia.io.vn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tvtmedia.io.vn/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    return 301 https://tvtmedia.io.vn$request_uri;
+}
+
+# ========== 2) HTTPS: main non-www ==========
+server {
+    listen 443 ssl http2;
+    server_name tvtmedia.io.vn;
+
+    ssl_certificate /etc/letsencrypt/live/tvtmedia.io.vn/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tvtmedia.io.vn/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:4122;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Blazor Server / WebSocket
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 86400;
+        proxy_send_timeout 86400;
+    }
+}
+
+# ========== 3) HTTP: redirect all -> HTTPS non-www ==========
+server {
+    listen 80;
+    server_name tvtmedia.io.vn www.tvtmedia.io.vn;
+    return 301 https://tvtmedia.io.vn$request_uri;
+}

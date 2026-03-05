@@ -1,0 +1,52 @@
+﻿@inject AuthenticationStateProvider AuthStateProvider
+
+@code {
+    private bool authed;
+    private bool isAdmin;
+    private string name = "Guest";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var s = await AuthStateProvider.GetAuthenticationStateAsync();
+        var u = s.User;
+
+        authed = u.Identity?.IsAuthenticated == true;
+
+        name = authed
+            ? (u.FindFirstValue("give_name")
+               ?? u.FindFirstValue(ClaimTypes.GivenName)
+               ?? u.FindFirstValue("name")
+               ?? u.Identity?.Name
+               ?? "User")
+            : "Guest";
+
+        isAdmin = u.IsInRole("Owner") || u.IsInRole("Administrator") || u.IsInRole("Admin");
+    }
+}
+
+@if (authed)
+{
+    <div class="inline-flex items-center gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-white">
+        <span class="hidden text-slate-700/80 lg:inline">Xin chào,</span> @name
+
+        @if (isAdmin)
+        {
+            <a class="ml-2 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-black text-white hover:bg-slate-800"
+               href="/account/profile">Thông tin</a>
+        }
+
+        <form method="post" action="/api/auth/logout-cookie">
+            <button type="submit"
+                    class="ml-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-black text-slate-900 hover:bg-slate-50">
+                Đăng xuất
+            </button>
+        </form>
+    </div>
+}
+else
+{
+    <a class="inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+       href="/dang-nhap">
+        Đăng nhập
+    </a>
+}

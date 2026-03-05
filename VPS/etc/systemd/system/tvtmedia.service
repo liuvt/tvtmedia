@@ -1,0 +1,16 @@
+[Unit]
+Description=TVTMedia Blazor Server App
+After=network.target
+
+[Service]
+WorkingDirectory=/var/www/tvtmedia
+ExecStart=/usr/bin/dotnet /var/www/tvtmedia/TVTMedia.dll --urls "http://127.0.0.1:5000"
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+SyslogIdentifier=tvtmedia
+User=www-data
+Environment=ASPNETCORE_ENVIRONMENT=Production
+
+[Install]
+WantedBy=multi-user.target
