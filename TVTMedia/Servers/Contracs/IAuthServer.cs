@@ -14,16 +14,10 @@ public interface IAuthServer
     Task<string> LoginJwt(AppLoginDTO login);
 
     // Account
-    Task<IdentityResult> Register(AppRegisterDTO register);
-
-    // Profile
-    Task<AppUser> GetMe(string userId);
-    Task<IdentityResult> EditMe(AppEditDTO models, string userId);
-    Task<IdentityResult> DeleteMe(string userId);
-    Task<IdentityResult> ChangeCurrentPassword(string userId, string currentPassword, string newPassword);
-
+    Task<IdentityResult> RegisterAsync(AppRegisterDTO register, CancellationToken ct = default);
 
     Task<AccountProfileDto> GetProfileAsync(string userId, CancellationToken ct = default);
     Task UpdateProfileAsync(string userId, AccountProfileUpdateDto dto, CancellationToken ct = default);
     Task ChangePasswordAsync(string userId, ChangePasswordDto dto, CancellationToken ct = default);
+
 }

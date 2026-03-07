@@ -65,8 +65,9 @@ builder.Services.AddPooledDbContextFactory<TVTMediaDBContext>(opt =>
 builder.Services.AddScoped(
     defaultClient => new HttpClient
     {
-        BaseAddress = new Uri(builder.Configuration["API:Default"] ?? throw new InvalidOperationException("Can't found [Secret Key] in appsettings.json !"))
-        //BaseAddress = new Uri(builder.Configuration["API:FontEnd"] ?? throw new InvalidOperationException("Can't found [Secret Key] in appsettings.json !"))
+        //FontEnd
+        //Default
+        BaseAddress = new Uri(builder.Configuration["API:Domain"] ?? throw new InvalidOperationException("Can't found [Secret Key] in appsettings.json !"))
     });
 
 // API: Add Jwt, Gooogle Authentication
@@ -138,8 +139,11 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 
 //UI/Client-side services (Blazor Server) – dùng để lưu trạng thái giỏ hàng ở localstogre, không cần database
 builder.Services.AddScoped<ProtectedLocalStorage>();
-builder.Services.AddScoped<ICartService, CartState>(); 
-builder.Services.AddScoped<ICartPersistenceService, CartState>();
+builder.Services.AddScoped<CartState>();
+builder.Services.AddScoped<ICartService>(sp =>
+    sp.GetRequiredService<CartState>());
+builder.Services.AddScoped<ICartPersistenceService>(sp =>
+    sp.GetRequiredService<CartState>());
 #endregion
 
 #region Font-end Register services
@@ -218,9 +222,9 @@ await SeedProductCategory.SeedEcommerceAsync(app.Services);
 // Đọc X-Forwarded-Proto, X-Forwarded-Host từ Nginx
 /* var baseUrl = $"{Request.Scheme}://{Request.Host}";
  * Nếu bạn chạy Kestrel sau Nginx / reverse proxy mà chưa cấu hình ForwardedHeaders, thì:
-    Bên ngoài user truy cập: https://tienichtaixe.io.vn
+    Bên ngoài user truy cập: https://Domain
     Nhưng bên trong ASP.NET Core: Request.Scheme vẫn là "http"
-    → Sitemap sẽ sinh link dạng: http://tienichtaixe.io.vn/...
+    → Sitemap sẽ sinh link dạng: http://Domain/...
     → Tool SEO / Google Search Console sẽ báo “sitemap dùng http nhưng site dùng https”.
     => VPS cần bổ sung thêm:
     proxy_set_header X-Forwarded-Proto $scheme;

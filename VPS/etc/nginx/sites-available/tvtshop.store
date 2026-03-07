@@ -1,23 +1,23 @@
 # ========== 1) HTTPS: www -> non-www ==========
 server {
     listen 443 ssl http2;
-    server_name www.tvtmedia.io.vn;
+    server_name www.tvtshop.store;
 
-    ssl_certificate /etc/letsencrypt/live/tvtmedia.io.vn/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/tvtmedia.io.vn/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/tvtshop.store/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tvtshop.store/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
-    return 301 https://tvtmedia.io.vn$request_uri;
+    return 301 https://tvtshop.store$request_uri;
 }
 
 # ========== 2) HTTPS: main non-www ==========
 server {
     listen 443 ssl http2;
-    server_name tvtmedia.io.vn;
+    server_name tvtshop.store;
 
-    ssl_certificate /etc/letsencrypt/live/tvtmedia.io.vn/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/tvtmedia.io.vn/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/tvtshop.store/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tvtshop.store/privkey.pem;
     include /etc/letsencrypt/options-ssl-nginx.conf;
     ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
 
@@ -42,6 +42,6 @@ server {
 # ========== 3) HTTP: redirect all -> HTTPS non-www ==========
 server {
     listen 80;
-    server_name tvtmedia.io.vn www.tvtmedia.io.vn;
-    return 301 https://tvtmedia.io.vn$request_uri;
+    server_name tvtshop.store www.tvtshop.store;
+    return 301 https://tvtshop.store$request_uri;
 }

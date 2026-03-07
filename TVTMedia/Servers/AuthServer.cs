@@ -1,11 +1,13 @@
-﻿using TVTMedia.Libraries.Entities;
-using TVTMedia.Libraries.Models;
-using TVTMedia.Servers.Contracts;
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
+using TVTMedia.Libraries.Entities;
+using TVTMedia.Libraries.Models;
+using TVTMedia.Servers.Contracts;
 
 namespace TVTMedia.Servers;
 
@@ -15,28 +17,17 @@ public class AuthServer : IAuthServer
     //User Manager
     protected readonly UserManager<AppUser> userManager;
     protected readonly SignInManager<AppUser> loginManager;
+    private readonly RoleManager<IdentityRole> roleManager;
     protected readonly IConfiguration configuration;
 
     //Constructor
-    public AuthServer(UserManager<AppUser> _userManager, SignInManager<AppUser> _loginManager,
+    public AuthServer(UserManager<AppUser> _userManager, SignInManager<AppUser> _loginManager, RoleManager<IdentityRole> _roleManager,
                         IConfiguration _configuration)
     {
         userManager = _userManager;
         loginManager = _loginManager;
         configuration = _configuration;
-    }
-
-    /* Lấy thông tin bản thân */
-    public async Task<AppUser> GetMe(string userId)
-        => await userManager.FindByIdAsync(userId) ?? throw new Exception("Lỗi người dùng vui lòng đăng nhập lại!");
-
-    /* Xóa tài khoản */
-    public async Task<IdentityResult> DeleteMe(string userId)
-    {
-        var user = await userManager.FindByIdAsync(userId);
-        if (user == null) throw new Exception("Lỗi người dùng vui lòng đăng nhập lại!");
-        var result = await userManager.DeleteAsync(user);
-        return result;
+        roleManager = _roleManager;
     }
 
     #region Authentication với cả Cookie và JWT
@@ -93,73 +84,122 @@ public class AuthServer : IAuthServer
     #endregion
 
     /* Đăng ký */
-    public async Task<IdentityResult> Register(AppRegisterDTO register)
+    public async Task<IdentityResult> RegisterAsync(AppRegisterDTO register, CancellationToken ct = default)
     {
-        //Kiểm tra email
-        var user = await userManager.FindByEmailAsync(register.Email);
-        if (user != null)
-            throw new Exception("Email đã tồn tại");
+        // Validate business
+        if (register.Password != register.ConfirmPassword)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Description = "Mật khẩu xác nhận không khớp."
+            });
+        }
+
+        var email = register.Email.Trim().ToLowerInvariant();
+        var firstName = register.FirstName.Trim();
+        var lastName = register.LastName.Trim();
+        var gender = string.IsNullOrWhiteSpace(register.Gender) ? null : register.Gender.Trim();
+        var phone = NormalizeVietnamPhone(register.PhoneNumber);
+
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Description = "Số điện thoại không hợp lệ."
+            });
+        }
+
+        // Check email exists
+        var existedByEmail = await userManager.FindByEmailAsync(email);
+        if (existedByEmail is not null)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Description = "Email đã tồn tại."
+            });
+        }
+
+        // Check phone exists
+        var existedByPhone = await userManager.Users
+            .AsNoTracking()
+            .AnyAsync(x => x.PhoneNumber == phone, ct);
+
+        if (existedByPhone)
+        {
+            return IdentityResult.Failed(new IdentityError
+            {
+                Description = "Số điện thoại đã tồn tại."
+            });
+        }
 
         var newUser = new AppUser
         {
-            Email = register.Email,
-            FirstName = register.FirstName,
-            LastName = register.LastName,
-            UserName = register.Email,
-            Gender = register.Gender,
-            CreatedAt = DateTime.UtcNow
+            Email = email,
+            UserName = email,
+            FirstName = firstName,
+            LastName = lastName,
+            PhoneNumber = phone,
+            Gender = gender,
+            Status = 1,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
         };
 
-        //Create password
+        // Create user
         var createUser = await userManager.CreateAsync(newUser, register.Password);
-
-        //Kiểm tra trạng thái đăng ký thành công
         if (!createUser.Succeeded)
-            throw new Exception("Đăng ký không thành công vui lòng làm lại!");
-        else
-        {
-            #region Set role USER mặt định cho người dùng nếu đăng ký thành công
-            //Khởi tạo IEnumerable<string> roles của hàm AddToRolesAsync
-            List<UserRoles> roles = new List<UserRoles>();
-            //Mặt định khi tạo mới tài khoản là quyền User
-            var userRoles = new UserRoles() { RoleId = "5", RoleName = "Employee", IsSelected = true };
-            roles.Add(userRoles);
-
-            //Đăng ký role cho user vừa được tạo trên bảng aspnetuserroles [Database]
-            await userManager.AddToRolesAsync(newUser,
-                            roles.Where(x => x.IsSelected).Select(y => y.RoleName));
-            #endregion
-
-            //Đăng ký thành công trả về thông tin IdentityResult
             return createUser;
+
+        // Default role
+        const string defaultRole = "Buyer";
+
+        var roleExists = await roleManager.RoleExistsAsync(defaultRole);
+        if (!roleExists)
+        {
+            // rollback user nếu role chưa tồn tại
+            await userManager.DeleteAsync(newUser);
+
+            return IdentityResult.Failed(new IdentityError
+            {
+                Description = $"Role mặc định '{defaultRole}' chưa tồn tại."
+            });
         }
+
+        var addRoleResult = await userManager.AddToRoleAsync(newUser, defaultRole);
+        if (!addRoleResult.Succeeded)
+        {
+            // rollback user nếu add role lỗi
+            await userManager.DeleteAsync(newUser);
+            return addRoleResult;
+        }
+
+        return IdentityResult.Success;
     }
 
-    /* Cập nhật */
-    public async Task<IdentityResult> EditMe(AppEditDTO models, string userId)
+    private static string NormalizeVietnamPhone(string? input)
     {
-        var user = await userManager.FindByIdAsync(userId) ?? throw new Exception("Lỗi người dùng vui lòng đăng nhập lại");
+        if (string.IsNullOrWhiteSpace(input))
+            return string.Empty;
 
-        user.FirstName = models.FirstName;
-        user.LastName = models.LastName;
-        user.PhoneNumber = models.PhoneNumber;
-        user.Address = models.Address;
-        user.Gender = models.Gender;
-        user.BirthDay = models.BirthDay;
+        var value = input.Trim();
 
-        return await userManager.UpdateAsync(user);
+        // Bỏ khoảng trắng, dấu chấm, dấu gạch ngang
+        value = value.Replace(" ", "")
+                     .Replace(".", "")
+                     .Replace("-", "");
+
+        // +84xxxxxxxxx -> 0xxxxxxxxx
+        if (value.StartsWith("+84"))
+            value = "0" + value[3..];
+
+        // Chỉ chấp nhận 4 nhà mạng: Viettel, MobiFone, VinaPhone, Vietnamobile
+        var regex = new Regex(
+            @"^(?:0)(?:32|33|34|35|36|37|38|39|86|96|97|98|70|76|77|78|79|89|90|93|81|82|83|84|85|88|91|94|52|56|58|92)\d{7}$",
+            RegexOptions.Compiled);
+
+        return regex.IsMatch(value) ? value : string.Empty;
     }
-
-    /* Change currentPassword*/
-    public async Task<IdentityResult> ChangeCurrentPassword(string userId, string currentPassword, string newPassword)
-    {
-        var user = await userManager.FindByIdAsync(userId) ?? throw new Exception("Lỗi người dùng vui lòng đăng nhập lại");
-
-        var changePassword = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
-        if (!changePassword.Succeeded) throw new Exception("Mật khẩu củ không đúng");
-
-        return changePassword;
-    }
+    //-------------------------------------
 
     /* Tạo token*/
     private async Task<string> CreateToken(InfomationUserSaveInToken user)
@@ -217,29 +257,41 @@ public class AuthServer : IAuthServer
         }
     }
 
-
+    // NEW FOR PROFILE
     public async Task<AccountProfileDto> GetProfileAsync(string userId, CancellationToken ct = default)
     {
         var user = await userManager.FindByIdAsync(userId)
-                   ?? throw new InvalidOperationException("User not found.");
+                   ?? throw new InvalidOperationException("Không tìm thấy tài khoản.");
 
-        return new AccountProfileDto(
-            user.Id,
-            user.Email ?? "",
-            user.FirstName,
-            user.LastName,
-            user.PhoneNumber
-        );
+        return new AccountProfileDto
+        {
+            UserId = user.Id,
+            UserName = user.UserName ?? "",
+            Email = user.Email ?? "",
+            FirstName = user.FirstName,
+            LastName = user.LastName,
+            PhoneNumber = user.PhoneNumber,
+            Gender = user.Gender,
+            BirthDay = user.BirthDay,
+            Address = user.Address,
+            Status = user.Status,
+            CreatedAt = user.CreatedAt,
+            UpdatedAt = user.UpdatedAt
+        };
     }
 
     public async Task UpdateProfileAsync(string userId, AccountProfileUpdateDto dto, CancellationToken ct = default)
     {
         var user = await userManager.FindByIdAsync(userId)
-                   ?? throw new InvalidOperationException("User not found.");
+                   ?? throw new InvalidOperationException("Không tìm thấy tài khoản.");
 
         user.FirstName = dto.FirstName?.Trim() ?? "";
         user.LastName = dto.LastName?.Trim() ?? "";
-        user.PhoneNumber = dto.PhoneNumber?.Trim();
+        user.PhoneNumber = dto.PhoneNumber?.Trim() ?? "";
+        user.Gender = string.IsNullOrWhiteSpace(dto.Gender) ? null : dto.Gender.Trim();
+        user.BirthDay = dto.BirthDay;
+        user.Address = string.IsNullOrWhiteSpace(dto.Address) ? null : dto.Address.Trim();
+        user.UpdatedAt = DateTime.UtcNow;
 
         var rs = await userManager.UpdateAsync(user);
         if (!rs.Succeeded)
@@ -248,11 +300,8 @@ public class AuthServer : IAuthServer
 
     public async Task ChangePasswordAsync(string userId, ChangePasswordDto dto, CancellationToken ct = default)
     {
-        if (dto.NewPassword != dto.ConfirmNewPassword)
-            throw new InvalidOperationException("Mật khẩu xác nhận không khớp.");
-
         var user = await userManager.FindByIdAsync(userId)
-                   ?? throw new InvalidOperationException("User not found.");
+                   ?? throw new InvalidOperationException("Không tìm thấy tài khoản.");
 
         var rs = await userManager.ChangePasswordAsync(user, dto.CurrentPassword, dto.NewPassword);
         if (!rs.Succeeded)

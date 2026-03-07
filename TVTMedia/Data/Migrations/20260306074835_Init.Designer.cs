@@ -12,7 +12,7 @@ using TVTMedia.Data;
 namespace TVTMedia.Data.Migrations
 {
     [DbContext(typeof(TVTMediaDBContext))]
-    [Migration("20260225104045_Init")]
+    [Migration("20260306074835_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -189,14 +189,17 @@ namespace TVTMedia.Data.Migrations
 
                     b.Property<string>("FirstName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Gender")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("LastName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");

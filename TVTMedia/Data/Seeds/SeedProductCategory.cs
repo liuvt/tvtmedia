@@ -148,7 +148,7 @@ CHI TIẾT:
             },
             new Product
             {
-                Id = Guid.Parse("aaaaaaa2-0000-0000-0000-000000000010"),
+                Id = Guid.Parse("aaaaaaa2-0000-0000-0000-000000000003"),
                 CategoryId = CatAI,
                 Sku = "AI-GEMINI-ULTRA-VEO3-ULTRA-M1",
                 Name = "Gemini Ultra + Veo3 Ultra (Add fam chính chủ) - Gói tháng",
@@ -173,7 +173,7 @@ CHI TIẾT:
             },
             new Product
             {
-                Id = Guid.Parse("aaaaaaa3-0000-0000-0000-000000000003"),
+                Id = Guid.Parse("aaaaaaa3-0000-0000-0000-000000000004"),
                 CategoryId = CatAI,
                 Sku = "AI-CHATGPT-PLUS-TKCAP-M1",
                 Name = "ChatGPT Plus (Tài khoản cấp) - 1 tháng",
@@ -197,7 +197,31 @@ CHI TIẾT:
             },
             new Product
             {
-                Id = Guid.Parse("aaaaaaa4-0000-0000-0000-000000000004"),
+                Id = Guid.Parse("aaaaaaa3-0000-0000-0000-000000000005"),
+                CategoryId = CatAI,
+                Sku = "AI-CHATGPT-PLUS-ADD-FARM",
+                Name = "ChatGPT Plus (Add fam chính chủ) - 1 tháng",
+                Slug = "chatgpt-plus-add-fam-chinh-chu-1-thang",
+                Price = 369000m,
+                SalePrice = null,
+                StockQty = 999,
+                ThumbnailUrl = "imgs/products/chatgpt/ChatGPT_Plus.png",
+                Description =
+@"TÓM TẮT:
+- Hình thức: Tài khoản cấp
+- Thời hạn: 30 ngày
+- Bàn giao: Nhanh
+
+CHI TIẾT:
+- Không cần thẻ thanh toán.
+- Hỗ trợ đăng nhập, kiểm tra trạng thái gói.
+- Bảo hành trong thời hạn sử dụng (theo chính sách shop).",
+                IsActive = true,
+                CreatedAt = SeedUtc
+            },
+            new Product
+            {
+                Id = Guid.Parse("aaaaaaa4-0000-0000-0000-000000000006"),
                 CategoryId = CatMedia,
                 Sku = "AI-CANVA-PRO-Y1",
                 Name = "Canva Pro - Gói năm",
@@ -220,7 +244,7 @@ CHI TIẾT:
             },
             new Product
             {
-                Id = Guid.Parse("aaaaaaa5-0000-0000-0000-000000000005"),
+                Id = Guid.Parse("aaaaaaa5-0000-0000-0000-000000000007"),
                 CategoryId = CatMedia,
                 Sku = "AI-GROK-SUPER-M1",
                 Name = "Grok Super - 1 tháng",
@@ -243,7 +267,7 @@ CHI TIẾT:
             },
             new Product
             {
-                Id = Guid.Parse("bbbbbbb1-0000-0000-0000-000000000001"),
+                Id = Guid.Parse("bbbbbbb1-0000-0000-0000-000000000008"),
                 CategoryId = CatMedia,
                 Sku = "MEDIA-CAPCUT-PRO-M1",
                 Name = "CapCut Pro - 1 tháng",
@@ -266,7 +290,7 @@ CHI TIẾT:
             },
             new Product
             {
-                Id = Guid.Parse("bbbbbbb2-0000-0000-0000-000000000002"),
+                Id = Guid.Parse("bbbbbbb2-0000-0000-0000-000000000009"),
                 CategoryId = CatMedia,
                 Sku = "MEDIA-CAPCUT-PRO-Y1",
                 Name = "CapCut Pro - Gói năm",

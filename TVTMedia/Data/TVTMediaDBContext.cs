@@ -26,7 +26,6 @@ public partial class TVTMediaDBContext : IdentityDbContext<AppUser>
         // Chạy ở program.cs hoặc qua migration
         //modelBuilder.SeedIdentityRoles();
     }
-
 }
 
 //Update tool: dotnet tool update --global dotnet-ef

@@ -38,7 +38,7 @@
                                        name="Email"
                                        type="email"
                                        autocomplete="email"
-                                       placeholder="owner@tvtmedia.com"
+                                       placeholder="your email..."
                                        @bind-value="models.Email"
                                        @bind-value:event="oninput"
                                        disabled="@_processing" />
@@ -119,12 +119,20 @@
                                     }
                                 </button>
                             </div>
+                            <div class="pt-2">
+                                <a href="/dang-ky"
+                                   rel="noopener"
+                                   class="text-sm font-semibold text-blue-700 hover:text-blue-800">
+                                    Chưa có tài khoản?
+                                </a>
+                            </div>
+                            
 
                             <div class="pt-2">
                                 <a href="https://zalo.me/84583479173"
                                    target="_blank" rel="noopener"
                                    class="text-sm font-semibold text-amber-700 hover:text-amber-800">
-                                    Chưa có tài khoản? Liên hệ quản trị để đăng ký TVT Team!
+                                    Liên hệ quản trị để đăng ký TVT Team!
                                 </a>
                             </div>
 

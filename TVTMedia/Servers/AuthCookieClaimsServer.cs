@@ -5,6 +5,8 @@ using TVTMedia.Libraries.Models;
 
 namespace TVTMedia.Servers;
 
+
+//Add thêm thông tin claims vào cookie khi đăng nhập (dùng trong Blazor Server)
 public sealed class AuthCookieClaimsServer
 : UserClaimsPrincipalFactory<AppUser, IdentityRole>
 {

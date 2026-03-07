@@ -104,11 +104,11 @@ public static class SeedIdentitys
             if (!await userManager.IsInRoleAsync(user, role))
                 await userManager.AddToRoleAsync(user, role);
         }
-        await EnsureUser("OWNER-TVTMEDIA-2026", "owner@tvtteam.com", "Owner@123", RoleNames.Owner, "Mr.", "Owner");
-        await EnsureUser("ADMIN-TVTMEDIA-2026", "administrator@tvtteam.com", "Admin@123", RoleNames.Administrator, "AD", "Admin");
-        await EnsureUser("MANAGER-TVTMEDIA-2026", "manager@tvtteam.com", "Manager@123", RoleNames.Manager, "MR", "Manager");
-        await EnsureUser("USER-TVTMEDIA-2026", "user@tvtteam.com", "User@123", RoleNames.User, "NV", "User");
-        await EnsureUser("SELLER-TVTMEDIA-2026", "seller@tvtteam.com", "Seller@123", RoleNames.Seller, "Partner", "Seller");
-        await EnsureUser("BUYER-TVTMEDIA-2026", "buyer@tvtteam.com", "Buyer@123", RoleNames.Buyer, "Guest", "Buyer");
+        await EnsureUser("OWNER-TVTMEDIA-2026", "owner@tvtteam.com", "Owner@123", RoleNames.Owner, "Mr.", RoleNames.Owner);
+        await EnsureUser("ADMIN-TVTMEDIA-2026", "administrator@tvtteam.com", "Admin@123", RoleNames.Administrator, "AD", RoleNames.Administrator);
+        await EnsureUser("MANAGER-TVTMEDIA-2026", "manager@tvtteam.com", "Manager@123", RoleNames.Manager, "MR", RoleNames.Manager);
+        await EnsureUser("USER-TVTMEDIA-2026", "user@tvtteam.com", "User@123", RoleNames.User, "NV", RoleNames.User);
+        await EnsureUser("SELLER-TVTMEDIA-2026", "seller@tvtteam.com", "Seller@123", RoleNames.Seller, "Partner", RoleNames.Seller);
+        await EnsureUser("BUYER-TVTMEDIA-2026", "buyer@tvtteam.com", "Buyer@123", RoleNames.Buyer, "Guest", RoleNames.Buyer);
     }
 }

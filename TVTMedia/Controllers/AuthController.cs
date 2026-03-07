@@ -31,22 +31,6 @@ public class AuthController : ControllerBase
         _logger = logger;
     }
 
-    [HttpPost("Register")]
-    [AllowAnonymous]
-    public async Task<IActionResult> Register([FromBody] AppRegisterDTO register)
-    {
-        try
-        {
-            var result = await _auth.Register(register);
-            if (!result.Succeeded) return BadRequest(result.Errors);
-            return Ok(true);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, "Error: " + ex.Message);
-        }
-    }
-
     // ===================== COOKIE =====================
     // Gọi bằng FORM từ browser: application/x-www-form-urlencoded
     // Sử dụng với mục đích đăng nhập web nội bộ
@@ -62,7 +46,7 @@ public class AuthController : ControllerBase
         catch (Exception ex)
         {
             // form login thì redirect kèm lỗi cho dễ hiển thị
-            return Redirect($"/login?error=1&msg={Uri.EscapeDataString(ex.Message)}");
+            return Redirect($"/sign-in?error=1&msg={Uri.EscapeDataString(ex.Message)}");
         }
     }
 
@@ -97,74 +81,89 @@ public class AuthController : ControllerBase
         }
     }
 
-    // ===================== PROFILE (Cookie + JWT) =====================
-    [HttpGet("Me")]
-    [Authorize(Policy = "CookieOrJwt")]
-    public async Task<ActionResult<AppUser>> GetMe()
-    {
-        var userId = _users.GetUserId(User); // lấy từ ClaimTypes.NameIdentifier
-        if (string.IsNullOrWhiteSpace(userId)) return Unauthorized("Not found User ID");
 
-        return Ok(await _auth.GetMe(userId));
-    }
-
-    [HttpPatch("Me/Edit")]
-    [Authorize(Policy = "CookieOrJwt")]
-    public async Task<IActionResult> EditMe([FromBody] AppEditDTO models)
+    // ===================== REGISTER =====================
+    //Dùng register-cookie khi: đăng ký xong, server đăng nhập luôn, browser nhận cookie ngay, redirect về trang chủ
+    [HttpPost("register-cookie")]
+    [AllowAnonymous]
+    public async Task<IActionResult> RegisterCookie([FromForm] AppRegisterDTO dto, [FromQuery] string? returnUrl = "/")
     {
         try
         {
-            var userId = _users.GetUserId(User);
-            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized("Not found User ID");
+            var rs = await _auth.RegisterAsync(dto);
+            if (!rs.Succeeded)
+            {
+                var errors = string.Join("; ", rs.Errors.Select(x => x.Description));
+                return Redirect($"/dang-ky?error=1&msg={Uri.EscapeDataString(errors)}");
+            }
 
-            var edit = await _auth.EditMe(models, userId);
-            if (!edit.Succeeded) return BadRequest(edit.Errors);
+            await _auth.LoginCookie(new AppLoginDTO
+            {
+                Email = dto.Email,
+                Password = dto.Password
+            });
 
-            return Ok(true);
+            if (string.IsNullOrWhiteSpace(returnUrl) || !Url.IsLocalUrl(returnUrl))
+                returnUrl = "/";
+
+            return LocalRedirect(returnUrl);
         }
         catch (Exception ex)
         {
-            return StatusCode(500, "Error: " + ex.Message);
+            _logger.LogError(ex, "RegisterCookie failed for email {Email}", dto.Email);
+            return Redirect($"/dang-ky?error=1&msg={Uri.EscapeDataString(ex.Message)}");
+
         }
     }
 
-    [HttpPatch("Me/ChangePassword")]
-    [Authorize(Policy = "CookieOrJwt")]
-    public async Task<IActionResult> ChangeCurrentPassword([FromBody] AppChangePasswordDTO changePassword)
+    //dùng cho EditForm nhưng đăng ký xong luôn chuyển về trang login
+    [HttpPost("register")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Register([FromBody] AppRegisterDTO dto)
     {
         try
         {
-            var userId = _users.GetUserId(User);
-            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized("Not found User ID");
+            if (!ModelState.IsValid)
+            {
+                var modelErrors = ModelState
+                    .Where(x => x.Value?.Errors.Count > 0)
+                    .SelectMany(x => x.Value!.Errors.Select(e => e.ErrorMessage))
+                    .ToArray();
 
-            var result = await _auth.ChangeCurrentPassword(userId, changePassword.CurrentPassword, changePassword.Password);
-            if (!result.Succeeded) return BadRequest(result.Errors);
+                return BadRequest(new
+                {
+                    success = false,
+                    errors = modelErrors
+                });
+            }
 
-            return Ok(true);
+            var rs = await _auth.RegisterAsync(dto);
+
+            if (!rs.Succeeded)
+            {
+                return BadRequest(new
+                {
+                    success = false,
+                    errors = rs.Errors.Select(x => x.Description).ToArray()
+                });
+            }
+
+            return Ok(new
+            {
+                success = true,
+                message = "Đăng ký thành công."
+            });
         }
         catch (Exception ex)
         {
-            return StatusCode(500, "Error: " + ex.Message);
+            _logger.LogError(ex, "Register failed for email {Email}", dto.Email);
+
+            return BadRequest(new
+            {
+                success = false,
+                errors = new[] { ex.Message }
+            });
         }
     }
 
-    [HttpDelete("Me")]
-    [Authorize(Policy = "CookieOrJwt")]
-    public async Task<IActionResult> DeleteMe()
-    {
-        try
-        {
-            var userId = _users.GetUserId(User);
-            if (string.IsNullOrWhiteSpace(userId)) return Unauthorized("Not found User ID");
-
-            var delete = await _auth.DeleteMe(userId);
-            if (!delete.Succeeded) return BadRequest(delete.Errors);
-
-            return Ok(true);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, "Error: " + ex.Message);
-        }
-    }
 }

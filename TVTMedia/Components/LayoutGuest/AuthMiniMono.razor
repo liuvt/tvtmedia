@@ -1,8 +1,94 @@
-﻿@inject AuthenticationStateProvider AuthStateProvider
+﻿@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthStateProvider
+
+@if (IsMobile)
+{
+    @if (authed)
+    {
+        <span class="max-w-[74px] truncate text-sm font-semibold text-slate-900">
+            @name
+        </span>
+
+        <button type="button"
+                class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/80 text-slate-900 shadow-sm hover:bg-white"
+                title="Thông tin tài khoản"
+                aria-label="Thông tin tài khoản"
+                @onclick="OpenSidebar">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                <path d="M20 21a8 8 0 10-16 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" />
+            </svg>
+        </button>
+    }
+    else
+    {
+        <a href="/dang-nhap"
+           class="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white/80 text-slate-900 shadow-sm hover:bg-white"
+           title="Đăng nhập"
+           aria-label="Đăng nhập">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                <path d="M15 3h3a2 2 0 012 2v14a2 2 0 01-2 2h-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                <path d="M10 17l5-5-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M15 12H4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+        </a>
+    }
+}
+else
+{
+    @if (authed)
+    {
+        <div class="inline-flex items-center gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-white">
+            <span class="hidden text-slate-700/80 lg:inline">Xin chào,</span>
+            <span class="max-w-[140px] truncate">@name</span>
+
+            @if (isAdmin)
+            {
+                <a class="ml-2 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-black text-white hover:bg-slate-800"
+                   href="/dashboard">
+                    Dashboard
+                </a>
+            }
+            else if (isUser)
+            {
+                <a class="ml-2 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-black text-white hover:bg-slate-800"
+                   href="/account">
+                    Thông tin
+                </a>
+            }
+            else
+            {
+                <a class="ml-2 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-black text-white hover:bg-slate-800"
+                   href="/account">
+                    Tài khoản
+                </a>
+            }
+
+            <form method="post" action="/api/auth/logout-cookie">
+                <button type="submit"
+                        class="ml-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-black text-slate-900 hover:bg-slate-50">
+                    Đăng xuất
+                </button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <a class="inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
+           href="/dang-nhap">
+            Đăng nhập
+        </a>
+    }
+}
 
 @code {
+    [Parameter] public bool IsMobile { get; set; }
+    [Parameter] public EventCallback OnMobileOpenSidebar { get; set; }
+
     private bool authed;
     private bool isAdmin;
+    private bool isUser;
     private string name = "Guest";
 
     protected override async Task OnInitializedAsync()
@@ -13,40 +99,20 @@
         authed = u.Identity?.IsAuthenticated == true;
 
         name = authed
-            ? (u.FindFirstValue("give_name")
+            ? (u.FindFirstValue("given_name")
                ?? u.FindFirstValue(ClaimTypes.GivenName)
                ?? u.FindFirstValue("name")
                ?? u.Identity?.Name
                ?? "User")
             : "Guest";
 
-        isAdmin = u.IsInRole("Owner") || u.IsInRole("Administrator") || u.IsInRole("Admin");
+        isAdmin = u.IsInRole("Owner") || u.IsInRole("Administrator") || u.IsInRole("Manager");
+        isUser = u.IsInRole("User") || u.IsInRole("Buyer");
     }
-}
 
-@if (authed)
-{
-    <div class="inline-flex items-center gap-2 rounded-2xl bg-white/70 px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-white">
-        <span class="hidden text-slate-700/80 lg:inline">Xin chào,</span> @name
-
-        @if (isAdmin)
-        {
-            <a class="ml-2 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-black text-white hover:bg-slate-800"
-               href="/account/profile">Thông tin</a>
-        }
-
-        <form method="post" action="/api/auth/logout-cookie">
-            <button type="submit"
-                    class="ml-2 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-black text-slate-900 hover:bg-slate-50">
-                Đăng xuất
-            </button>
-        </form>
-    </div>
-}
-else
-{
-    <a class="inline-flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-       href="/dang-nhap">
-        Đăng nhập
-    </a>
+    private async Task OpenSidebar()
+    {
+        if (OnMobileOpenSidebar.HasDelegate)
+            await OnMobileOpenSidebar.InvokeAsync();
+    }
 }
