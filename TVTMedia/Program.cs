@@ -67,7 +67,8 @@ builder.Services.AddScoped(
     {
         //FontEnd
         //Default
-        BaseAddress = new Uri(builder.Configuration["API:Domain"] ?? throw new InvalidOperationException("Can't found [Secret Key] in appsettings.json !"))
+        //Domain
+        BaseAddress = new Uri(builder.Configuration["API:Default"] ?? throw new InvalidOperationException("Can't found [Secret Key] in appsettings.json !"))
     });
 
 // API: Add Jwt, Gooogle Authentication
