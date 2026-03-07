@@ -41,7 +41,6 @@ dotnet publish -c Release --output ./Publish TVTMedia.csproj
 npx @tailwindcss/cli -i ./TVTMedia/TailwindImport/input.css -o ./TVTMedia/wwwroot/css/tailwindcss.css --watch 
 */
 
-//dotnet publish -c Release --output ./Publish TVTMedia.csproj
 /*
 sudo systemctl restart tvtmedia
 sudo systemctl status tvtmedia --no-pager
