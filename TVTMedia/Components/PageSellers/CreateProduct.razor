@@ -1,0 +1,461 @@
+﻿@page "/sellers/kho/san-pham/"
+@layout _LayoutMarketplaceShellMono
+@inject NavigationManager Navigation
+@attribute [Authorize(Roles = "Seller")]
+
+<div class="space-y-5">
+
+    <div class="min-h-screen bg-slate-50">
+        <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <!-- Header -->
+            <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Tạo sản phẩm</h1>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Nhập đầy đủ thông tin sản phẩm, giá bán, tồn kho và trạng thái hiển thị.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button type="button"
+                            class="inline-flex items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
+                            @onclick="GoBack">
+                        Quay lại
+                    </button>
+
+                    <button type="submit"
+                            form="createProductForm"
+                            class="inline-flex items-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800">
+                        Lưu sản phẩm
+                    </button>
+                </div>
+            </div>
+
+            <EditForm Model="@Model" OnValidSubmit="@HandleValidSubmit" id="createProductForm">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+                    <!-- LEFT -->
+                    <div class="space-y-6 xl:col-span-2">
+                        <!-- Basic info -->
+                        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-200 px-6 py-4">
+                                <h2 class="text-lg font-semibold text-slate-900">Thông tin cơ bản</h2>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    Thông tin nhận diện và phân loại sản phẩm.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-2">
+                                <!-- Category -->
+                                <div class="md:col-span-1">
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Danh mục <span class="text-rose-500">*</span>
+                                    </label>
+
+                                    <InputSelect @bind-Value="Model.CategoryId"
+                                                 class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none ring-0 transition focus:border-slate-900">
+                                        <option value="">-- Chọn danh mục --</option>
+                                        @foreach (var category in Categories)
+                                        {
+                                            <option value="@category.Id">@category.Name</option>
+                                        }
+                                    </InputSelect>
+
+                                    <ValidationMessage For="@(() => Model.CategoryId)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+
+                                <!-- SKU -->
+                                <div class="md:col-span-1">
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        SKU <span class="text-rose-500">*</span>
+                                    </label>
+
+                                    <InputText @bind-Value="Model.Sku"
+                                               class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-slate-900"
+                                               placeholder="VD: SP-001" />
+                                    <ValidationMessage For="@(() => Model.Sku)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+
+                                <!-- Name -->
+                                <div class="md:col-span-2">
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Tên sản phẩm <span class="text-rose-500">*</span>
+                                    </label>
+
+                                    <InputText @bind-Value="Model.Name"
+                                               @bind-Value:event="oninput"
+                                               class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-slate-900"
+                                               placeholder="Nhập tên sản phẩm" />
+                                    <ValidationMessage For="@(() => Model.Name)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+
+                                <!-- Slug -->
+                                <div class="md:col-span-2">
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Slug <span class="text-rose-500">*</span>
+                                    </label>
+
+                                    <div class="flex gap-2">
+                                        <InputText @bind-Value="Model.Slug"
+                                                   class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-slate-900"
+                                                   placeholder="vd: ao-thun-nam-basic" />
+
+                                        <button type="button"
+                                                class="shrink-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                                                @onclick="GenerateSlug">
+                                            Tạo slug
+                                        </button>
+                                    </div>
+
+                                    <ValidationMessage For="@(() => Model.Slug)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+
+                                <!-- Description -->
+                                <div class="md:col-span-2">
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Mô tả sản phẩm
+                                    </label>
+
+                                    <InputTextArea @bind-Value="Model.Description"
+                                                   class="min-h-[160px] w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-slate-900"
+                                                   placeholder="Mô tả ngắn hoặc chi tiết về sản phẩm..." />
+                                    <ValidationMessage For="@(() => Model.Description)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Price & stock -->
+                        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-200 px-6 py-4">
+                                <h2 class="text-lg font-semibold text-slate-900">Giá bán & tồn kho</h2>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    Quản lý giá niêm yết, giá khuyến mãi và số lượng tồn.
+                                </p>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-5 px-6 py-5 md:grid-cols-3">
+                                <!-- Price -->
+                                <div>
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Giá bán <span class="text-rose-500">*</span>
+                                    </label>
+
+                                    <InputNumber @bind-Value="Model.Price"
+                                                 class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-slate-900"
+                                                 placeholder="0" />
+                                    <ValidationMessage For="@(() => Model.Price)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+
+                                <!-- SalePrice -->
+                                <div>
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Giá khuyến mãi
+                                    </label>
+
+                                    <InputNumber @bind-Value="Model.SalePrice"
+                                                 class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-slate-900"
+                                                 placeholder="0" />
+                                    <ValidationMessage For="@(() => Model.SalePrice)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+
+                                <!-- StockQty -->
+                                <div>
+                                    <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                        Tồn kho
+                                    </label>
+
+                                    <InputNumber @bind-Value="Model.StockQty"
+                                                 class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-slate-900"
+                                                 placeholder="0" />
+                                    <ValidationMessage For="@(() => Model.StockQty)" class="mt-1 text-sm text-rose-600" />
+                                </div>
+                            </div>
+
+                            <div class="border-t border-slate-200 px-6 py-4">
+                                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                    <div class="rounded-2xl bg-slate-50 p-4">
+                                        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Giá niêm yết</p>
+                                        <p class="mt-2 text-xl font-bold text-slate-900">@FormatMoney(Model.Price)</p>
+                                    </div>
+
+                                    <div class="rounded-2xl bg-slate-50 p-4">
+                                        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Giá khuyến mãi</p>
+                                        <p class="mt-2 text-xl font-bold text-emerald-600">
+                                            @(Model.SalePrice.HasValue ? FormatMoney(Model.SalePrice.Value) : "Chưa có")
+                                        </p>
+                                    </div>
+
+                                    <div class="rounded-2xl bg-slate-50 p-4">
+                                        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Tiết kiệm</p>
+                                        <p class="mt-2 text-xl font-bold text-rose-600">
+                                            @GetDiscountText()
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- RIGHT -->
+                    <div class="space-y-6">
+                        <!-- Thumbnail -->
+                        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-200 px-6 py-4">
+                                <h2 class="text-lg font-semibold text-slate-900">Ảnh đại diện</h2>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    Nhập URL ảnh thumbnail của sản phẩm.
+                                </p>
+                            </div>
+
+                            <div class="px-6 py-5">
+                                <label class="mb-2 block text-sm font-semibold text-slate-800">
+                                    Thumbnail URL
+                                </label>
+
+                                <InputText @bind-Value="Model.ThumbnailUrl"
+                                           class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-slate-900"
+                                           placeholder="https://example.com/image.jpg" />
+                                <ValidationMessage For="@(() => Model.ThumbnailUrl)" class="mt-1 text-sm text-rose-600" />
+
+                                <div class="mt-4 overflow-hidden rounded-2xl border border-dashed border-slate-300 bg-slate-50">
+                                    @if (!string.IsNullOrWhiteSpace(Model.ThumbnailUrl))
+                                    {
+                                        <img src="@Model.ThumbnailUrl"
+                                             alt="Thumbnail preview"
+                                             class="h-72 w-full object-cover"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                                        <div class="hidden h-72 w-full items-center justify-center text-sm text-slate-500">
+                                            Không tải được ảnh từ URL này
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="flex h-72 items-center justify-center text-sm text-slate-500">
+                                            Chưa có ảnh xem trước
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Status -->
+                        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div class="border-b border-slate-200 px-6 py-4">
+                                <h2 class="text-lg font-semibold text-slate-900">Trạng thái</h2>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    Thiết lập khả năng hiển thị và thông tin hệ thống.
+                                </p>
+                            </div>
+
+                            <div class="space-y-4 px-6 py-5">
+                                <label class="flex items-start gap-3 rounded-2xl border border-slate-200 p-4">
+                                    <InputCheckbox @bind-Value="Model.IsActive"
+                                                   class="mt-1 h-4 w-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+
+                                    <div>
+                                        <p class="text-sm font-semibold text-slate-800">Kích hoạt sản phẩm</p>
+                                        <p class="mt-1 text-sm text-slate-500">
+                                            Khi bật, sản phẩm sẽ sẵn sàng để hiển thị trên hệ thống.
+                                        </p>
+                                    </div>
+                                </label>
+
+                                <div class="rounded-2xl bg-slate-50 p-4">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-sm text-slate-500">Trạng thái hiện tại</span>
+                                        @if (Model.IsActive)
+                                        {
+                                            <span class="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                                                Đang hoạt động
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="inline-flex rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
+                                                Tạm ẩn
+                                            </span>
+                                        }
+                                    </div>
+                                </div>
+
+                                <div class="rounded-2xl bg-slate-50 p-4 text-sm text-slate-600">
+                                    <p><span class="font-semibold text-slate-800">CreatedAt:</span> sẽ tự tạo khi lưu</p>
+                                    <p class="mt-2"><span class="font-semibold text-slate-800">UpdatedAt:</span> cập nhật sau khi chỉnh sửa</p>
+                                    <p class="mt-2"><span class="font-semibold text-slate-800">Id:</span> hệ thống tự sinh</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Quick actions -->
+                        <section class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <div class="px-6 py-5">
+                                <div class="flex flex-col gap-3">
+                                    <button type="submit"
+                                            form="createProductForm"
+                                            class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition hover:bg-slate-800">
+                                        Lưu sản phẩm
+                                    </button>
+
+                                    <button type="button"
+                                            class="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+                                            @onclick="ResetForm">
+                                        Làm mới form
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+
+@code {
+    private CreateProductInput Model { get; set; } = new();
+
+    private List<CategoryItem> Categories { get; set; } = new()
+    {
+        new() { Id = Guid.Parse("11111111-1111-1111-1111-111111111111"), Name = "Điện thoại" },
+        new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222222"), Name = "Laptop" },
+        new() { Id = Guid.Parse("33333333-3333-3333-3333-333333333333"), Name = "Phụ kiện" },
+        new() { Id = Guid.Parse("44444444-4444-4444-4444-444444444444"), Name = "Gia dụng" }
+    };
+
+    private Task HandleValidSubmit()
+    {
+        // TODO:
+        // 1. Map Model -> Product entity
+        // 2. Gọi service lưu DB
+        // 3. Set CreatedAt = DateTime.UtcNow
+        // 4. Chuyển trang danh sách hoặc hiện thông báo thành công
+
+        Console.WriteLine($"CategoryId: {Model.CategoryId}");
+        Console.WriteLine($"SKU: {Model.Sku}");
+        Console.WriteLine($"Name: {Model.Name}");
+        Console.WriteLine($"Slug: {Model.Slug}");
+        Console.WriteLine($"Price: {Model.Price}");
+        Console.WriteLine($"SalePrice: {Model.SalePrice}");
+        Console.WriteLine($"StockQty: {Model.StockQty}");
+        Console.WriteLine($"ThumbnailUrl: {Model.ThumbnailUrl}");
+        Console.WriteLine($"Description: {Model.Description}");
+        Console.WriteLine($"IsActive: {Model.IsActive}");
+
+        return Task.CompletedTask;
+    }
+
+    private void GenerateSlug()
+    {
+        if (string.IsNullOrWhiteSpace(Model.Name))
+            return;
+
+        Model.Slug = Slugify(Model.Name);
+    }
+
+    private void ResetForm()
+    {
+        Model = new CreateProductInput
+        {
+            IsActive = true,
+            StockQty = 0,
+            Price = 0
+        };
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/admin/products");
+    }
+
+    private static string Slugify(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return string.Empty;
+
+        var value = input.Trim().ToLowerInvariant();
+
+        value = value
+            .Replace("á", "a").Replace("à", "a").Replace("ả", "a").Replace("ã", "a").Replace("ạ", "a")
+            .Replace("ă", "a").Replace("ắ", "a").Replace("ằ", "a").Replace("ẳ", "a").Replace("ẵ", "a").Replace("ặ", "a")
+            .Replace("â", "a").Replace("ấ", "a").Replace("ầ", "a").Replace("ẩ", "a").Replace("ẫ", "a").Replace("ậ", "a")
+            .Replace("é", "e").Replace("è", "e").Replace("ẻ", "e").Replace("ẽ", "e").Replace("ẹ", "e")
+            .Replace("ê", "e").Replace("ế", "e").Replace("ề", "e").Replace("ể", "e").Replace("ễ", "e").Replace("ệ", "e")
+            .Replace("í", "i").Replace("ì", "i").Replace("ỉ", "i").Replace("ĩ", "i").Replace("ị", "i")
+            .Replace("ó", "o").Replace("ò", "o").Replace("ỏ", "o").Replace("õ", "o").Replace("ọ", "o")
+            .Replace("ô", "o").Replace("ố", "o").Replace("ồ", "o").Replace("ổ", "o").Replace("ỗ", "o").Replace("ộ", "o")
+            .Replace("ơ", "o").Replace("ớ", "o").Replace("ờ", "o").Replace("ở", "o").Replace("ỡ", "o").Replace("ợ", "o")
+            .Replace("ú", "u").Replace("ù", "u").Replace("ủ", "u").Replace("ũ", "u").Replace("ụ", "u")
+            .Replace("ư", "u").Replace("ứ", "u").Replace("ừ", "u").Replace("ử", "u").Replace("ữ", "u").Replace("ự", "u")
+            .Replace("ý", "y").Replace("ỳ", "y").Replace("ỷ", "y").Replace("ỹ", "y").Replace("ỵ", "y")
+            .Replace("đ", "d");
+
+        var chars = value
+            .Select(c => char.IsLetterOrDigit(c) ? c : '-')
+            .ToArray();
+
+        var slug = new string(chars);
+
+        while (slug.Contains("--"))
+            slug = slug.Replace("--", "-");
+
+        return slug.Trim('-');
+    }
+
+    private string FormatMoney(decimal value)
+        => string.Format("{0:N0} đ", value);
+
+    private string GetDiscountText()
+    {
+        if (!Model.SalePrice.HasValue || Model.SalePrice.Value <= 0 || Model.Price <= 0)
+            return "0 đ";
+
+        var discount = Model.Price - Model.SalePrice.Value;
+
+        if (discount <= 0)
+            return "0 đ";
+
+        return FormatMoney(discount);
+    }
+
+    public class CreateProductInput
+    {
+        [Required(ErrorMessage = "Vui lòng chọn danh mục.")]
+        public Guid? CategoryId { get; set; }
+
+        [Required(ErrorMessage = "SKU không được để trống.")]
+        [MaxLength(80, ErrorMessage = "SKU tối đa 80 ký tự.")]
+        public string Sku { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Tên sản phẩm không được để trống.")]
+        [MaxLength(300, ErrorMessage = "Tên sản phẩm tối đa 300 ký tự.")]
+        public string Name { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Slug không được để trống.")]
+        [MaxLength(300, ErrorMessage = "Slug tối đa 300 ký tự.")]
+        public string Slug { get; set; } = string.Empty;
+
+        [Range(0, double.MaxValue, ErrorMessage = "Giá bán phải lớn hơn hoặc bằng 0.")]
+        public decimal Price { get; set; }
+
+        [Range(0, double.MaxValue, ErrorMessage = "Giá khuyến mãi phải lớn hơn hoặc bằng 0.")]
+        public decimal? SalePrice { get; set; }
+
+        [Range(0, int.MaxValue, ErrorMessage = "Tồn kho phải lớn hơn hoặc bằng 0.")]
+        public int StockQty { get; set; } = 0;
+
+        [MaxLength(1000, ErrorMessage = "Thumbnail URL tối đa 1000 ký tự.")]
+        public string? ThumbnailUrl { get; set; }
+
+        public string? Description { get; set; }
+
+        public bool IsActive { get; set; } = true;
+    }
+
+    public class CategoryItem
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+}
+</div>

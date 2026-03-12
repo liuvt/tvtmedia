@@ -211,7 +211,7 @@ builder.Services.ConfigureApplicationCookie(opt =>
 
 var app = builder.Build();
 
-/*Data seeding*/
+/*Data seeding
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<TVTMediaDBContext>();
@@ -219,6 +219,7 @@ using (var scope = app.Services.CreateScope())
 }
 await SeedIdentitys.SeedIdentityAsync(app.Services);
 await SeedProductCategory.SeedEcommerceAsync(app.Services);
+*/
 
 // Đọc X-Forwarded-Proto, X-Forwarded-Host từ Nginx
 /* var baseUrl = $"{Request.Scheme}://{Request.Host}";

@@ -1,9 +1,6 @@
 ﻿@page "/account/profile"
-@using System.Security.Claims
-@using TVTMedia.Servers.Contracts
 @layout _LayoutMarketplaceShellMono
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
-
+@attribute [Authorize]
 @inject AuthenticationStateProvider Auth
 @inject IAuthServer AccountService
 
@@ -17,7 +14,17 @@
                     </div>
                     <div class="mt-2 text-2xl font-black text-slate-900">Thông tin cá nhân</div>
                     <div class="mt-1 text-sm text-slate-500">
-                        Cập nhật hồ sơ để thuận tiện mua hàng và giao nhận.
+                        <AuthorizeView Roles="Seller">
+                            <Authorized>
+                                Thông tin Người bán hàng
+                            </Authorized>
+                        </AuthorizeView>
+
+                        <AuthorizeView Roles="Buyer">
+                            <Authorized>
+                                Thông Tin Người mua hàng
+                            </Authorized>
+                        </AuthorizeView>
                     </div>
                 </div>
 

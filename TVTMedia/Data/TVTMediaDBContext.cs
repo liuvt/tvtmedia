@@ -39,6 +39,8 @@ dotnet publish -c Release --output ./Publish TVTMedia.csproj
 
  * ///Tailwind project: 
 npx @tailwindcss/cli -i ./TVTMedia/TailwindImport/input.css -o ./TVTMedia/wwwroot/css/tailwindcss.css --watch 
+
+dotnet watch run /a
 */
 
 /*

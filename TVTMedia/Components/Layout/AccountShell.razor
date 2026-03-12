@@ -38,9 +38,22 @@
                             Tổng quan
                         </NavLink>
 
+                        <AuthorizeView Roles="Buyer">
+                            <Authorized>
                         <NavLink href="/orders" class="@NavClass" Match="NavLinkMatch.Prefix">
                             Đơn hàng
                         </NavLink>
+                            </Authorized>
+                        </AuthorizeView>
+
+                        <AuthorizeView Roles="Seller">
+                            <Authorized>
+                                <NavLink href="/sellers/kho" class="@NavClass" Match="NavLinkMatch.Prefix">
+                                    Kho
+                                </NavLink>
+                            </Authorized>
+                        </AuthorizeView>
+
                     </nav>
 
                     <nav class="space-y-2" aria-label="Cài đặt">
